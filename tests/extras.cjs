@@ -1,0 +1,12 @@
+const {chromium}=require('playwright'),path=require('path');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--no-sandbox','--no-zygote','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const p=await b.newPage({viewport:{width:320,height:180}}),errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await p.goto('file://'+path.resolve('dist/index.html'));
+const r=await p.evaluate(async()=>{const g=window.__arena,wait=()=>new Promise(r=>setTimeout(r,400)),key=c=>dispatchEvent(new KeyboardEvent('keydown',{code:c}));g.platform='desktop';
+ g.start({mode:'base',map:'base',size:1,team:0,minutes:0,rounds:1,difficulty:'normal'});const m=g.match,me=m.player;g.tick(0);const npc=m.actors.length-1;
+ m.state='live';const t=performance.now();for(let i=0;i<100;i++){me.hp=100;g.tick(0.05)}const ms=(performance.now()-t)/100;
+ const a=m.actors.find(a=>!a.isPlayer&&a.alive);a.alive=false;a.pos=[...me.pos];g.tick(0.01);await wait();key('KeyE');const n=m.bags.find(x=>x.items.length===4&&x.pos[0]===me.pos[0]);
+ const meds=me.meds;document.querySelector('[data-i="0"]').click();const took=me.meds===meds+1&&n.items.length===3;key('KeyE');
+ me.hp=30;key('KeyH');for(let i=0;i<50;i++)g.tick(0.05);const healed=me.hp>=70;key('KeyV');await wait();const scoped=document.body.innerText.includes('Tirik NPC');
+ g.quit();g.start({mode:'arena',map:'forest',size:2,team:0,minutes:3,rounds:1,difficulty:'normal'});for(let i=0;i<20;i++)g.tick(0.05);return{npc,ms,took,healed,scoped,offline:g.match.actors.length===4}});
+console.log(JSON.stringify(r),errs.slice(0,3));const ok=r.npc===100&&r.took&&r.healed&&r.scoped&&r.offline&&!errs.length;console.log(ok?'PASS extras':'FAIL extras');await b.close();process.exit(ok?0:1)})();

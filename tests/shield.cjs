@@ -1,0 +1,21 @@
+const {chromium}=require('playwright'),{spawn}=require('child_process');
+(async()=>{const s=spawn('node',['server.mjs'],{env:{...process.env,PORT:'3997'}});await new Promise(r=>setTimeout(r,500));
+const exe=process.env.CHROME||'/usr/bin/google-chrome';const errs=[];let bad=0;
+const open=async nick=>{const b=await chromium.launch({executablePath:exe,args:['--no-sandbox','--no-zygote','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:320,height:180}});p.setDefaultTimeout(90000);p.on('pageerror',e=>errs.push(e.message));await p.addInitScript(n=>localStorage.setItem('bae-profile',JSON.stringify({nick:n,coins:0})),nick);await p.goto('http://localhost:3997');await p.click('text=DESKTOP MODE');await p.click('text=MULTIPLAYER');return{b,p}};
+const ok=(n,v)=>{if(!v)bad++;console.log((v?'PASS ':'FAIL ')+n)};
+try{const a=await open('A'),b=await open('B');await a.p.locator('[data-a=create]').dispatchEvent('click');const code=(await a.p.textContent('h2:has-text("Xona")')).split(': ')[1];await b.p.fill('#code',code);await b.p.locator('[data-a=join]').dispatchEvent('click');
+await a.p.locator('[data-a=map][data-m=forest]').dispatchEvent('click');await b.p.locator('[data-a=ready]').dispatchEvent('click');await a.p.waitForSelector('text=✅');await a.p.locator('[data-a=start]').dispatchEvent('click');
+for(const x of[a,b])await x.p.waitForFunction(()=>window.__arena.match?.state==='live',null,{timeout:60000});
+const wait=()=>new Promise(r=>setTimeout(r,700));
+const run=(x,n=4)=>x.p.evaluate(n=>{for(let i=0;i<n;i++)window.__arena.tick(0.05)},n);
+const mine=x=>x.p.evaluate(()=>window.__arena.match.player.shield>0);
+const seen=x=>x.p.evaluate(()=>{const m=window.__arena.match,o=m.actors.find(q=>q!==m.player);return o.shield>0||o.protect>0});
+await run(a);await run(b);ok('boshida ko‘k doira yo‘q',!await seen(a)&&!await seen(b));
+const q=async x=>{await x.p.keyboard.down('KeyQ');await run(x);await x.p.keyboard.up('KeyQ');await run(x);await wait()};
+await q(a);ok('Q: yoqildi va raqibda ko‘rindi',await mine(a)&&await seen(b));ok('mustaqil: B o‘chiq',!await mine(b)&&!await seen(a));
+await q(a);ok('Q: o‘chdi va effekt yo‘qoldi',!await mine(a)&&!await seen(b));
+const tap=async x=>{await x.p.evaluate(()=>{const g=window.__arena;g.platform='mobile';g.enableControls(true);const t=document.querySelector('#t-shield');for(const n of['pointerdown','pointerup'])t.dispatchEvent(new PointerEvent(n,{pointerId:7,bubbles:true}))});await run(x);await wait()};
+await tap(b);ok('mobil: yoqildi',await mine(b)&&await seen(a));await tap(b);ok('mobil: o‘chdi',!await mine(b)&&!await seen(a));
+const dmg=await a.p.evaluate(()=>{const g=window.__arena,m=g.match,p=m.player,o=m.actors.find(q=>q!==p),sent=[],send=WebSocket.prototype.send;WebSocket.prototype.send=function(d){sent.push(JSON.parse(d));return send.call(this,d)};o.to=null;o.pos=[p.pos[0]-Math.sin(p.yaw)*2,p.pos[1],p.pos[2]-Math.cos(p.yaw)*2];p.pitch=0;g.desktop.buttons.add(0);for(let i=0;i<6;i++)g.tick(0.05);g.desktop.buttons.clear();WebSocket.prototype.send=send;return sent.filter(x=>x.t==='hit').length});
+ok('qalqonsiz raqibga o‘q zarar beradi',dmg>0);ok('sahifa xatosi yo‘q',!errs.length);if(errs.length)console.log(errs)}
+catch(e){bad++;console.log('FAIL',e.message.slice(0,300),errs)}finally{s.kill();process.exit(bad?1:0)}})();

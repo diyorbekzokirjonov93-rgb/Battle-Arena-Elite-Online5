@@ -1,0 +1,17 @@
+const { chromium } = require('playwright');
+const assert = require('assert');
+(async () => { const b = await chromium.launch({ executablePath: process.env.CHROME, args: ['--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const p = await b.newPage({ viewport: { width: 844, height: 390 } }), err = []; p.on('pageerror', e => err.push(e.message));
+await p.goto('file://' + require('path').resolve(__dirname, '../dist/index.html'));
+await p.evaluate(() => localStorage.setItem('bae-profile', JSON.stringify({ nick: 'Tester', coins: 4000, wins: 0, elims: 0, matches: 0, owned: ['std'], weapon: 'std', skins: {} }))); await p.reload();
+await p.click('[data-val=mobile]'); await p.click('[data-go=character]'); await p.waitForTimeout(5000);
+const shot = () => p.evaluate(() => document.getElementById('pv').toDataURL()), coins = () => p.evaluate(() => JSON.parse(localStorage.getItem('bae-profile')));
+const a = await shot(); await p.click('.item:has(b:text("Qirmizi")) img'); await p.waitForTimeout(800);
+assert(a !== await shot(), 'try-on changes preview'); assert.equal((await coins()).coins, 4000);
+const c = await shot(), box = await p.locator('#pv').boundingBox(); await p.mouse.move(box.x+40, box.y+60); await p.mouse.down(); await p.mouse.move(box.x+120, box.y+60); await p.mouse.up(); await p.waitForTimeout(600);
+assert(c !== await shot(), 'rotate'); await p.click('[data-fit=crimson]'); assert.equal((await coins()).coins, 2800); assert.equal((await coins()).outfit, 'crimson');
+await p.click('[data-gear=g0]'); await p.screenshot({ path: '/tmp/char.png' });
+await p.click('[data-go=main]'); await p.click('[data-go=store]'); await p.click('[data-shop=buy][data-id=sniper]'); await p.click('.item:has(b:text("Gold")) img'); await p.waitForTimeout(6000);
+await p.screenshot({ path: '/tmp/store.png' }); await p.click('[data-shop=buy][data-id=gold]'); await p.reload();
+const s = await coins(); assert.equal(s.coins, 950); assert.equal(s.skins.sniper, undefined); assert(s.owned.includes('sniper:gold')); assert.deepEqual(err, []);
+console.log('shop browser test: PASS'); await b.close(); })().catch(e => { console.log('FAIL', e.message.slice(0, 300)); process.exit(1); });

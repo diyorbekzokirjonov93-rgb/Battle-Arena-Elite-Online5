@@ -1,0 +1,12 @@
+const {chromium}=require('playwright'),{spawn}=require('child_process');
+(async()=>{const s=spawn('node',['server.mjs'],{env:{...process.env,PORT:'3998'}});await new Promise(r=>setTimeout(r,500));
+const exe=process.env.CHROME||'/usr/bin/google-chrome';const errs=[];let bad=0;
+const open=async nick=>{const b=await chromium.launch({executablePath:exe,args:['--no-sandbox','--no-zygote','--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:320,height:180}});p.setDefaultTimeout(90000);p.on('pageerror',e=>errs.push(e.message));await p.addInitScript(n=>localStorage.setItem('bae-profile',JSON.stringify({nick:n,coins:0})),nick);await p.goto('http://localhost:3998');await p.click('text=DESKTOP MODE');await p.click('text=MULTIPLAYER');return{b,p}};
+const ok=(n,v)=>{if(!v)bad++;console.log((v?'PASS ':'FAIL ')+n)};
+try{const a=await open('A'),b=await open('B');await a.p.locator('[data-a=create]').dispatchEvent('click');const code=(await a.p.textContent('h2:has-text("Xona")')).split(': ')[1];await b.p.fill('#code',code);await b.p.locator('[data-a=join]').dispatchEvent('click');
+await a.p.locator('[data-a=map][data-m=forest]').dispatchEvent('click');await b.p.locator('[data-a=ready]').dispatchEvent('click');await a.p.waitForSelector('text=✅');await a.p.locator('[data-a=start]').dispatchEvent('click');
+for(const x of[a,b])await x.p.waitForFunction(()=>window.__arena.match?.state==='live',null,{timeout:60000});
+const st=x=>x.p.evaluate(()=>{const g=window.__arena,m=g.match;return{map:g.map.id,mid:m.mid,t:m.time,paused:g.paused,me:m.player.pos,other:m.actors.find(q=>q!==m.player).pos}});
+await a.p.keyboard.down('KeyW');await Promise.all([a,b].map(x=>x.p.evaluate(async()=>{for(let i=0;i<60;i++){window.__arena.tick(0.05);await new Promise(r=>setTimeout(r,70))}})));await a.p.keyboard.up('KeyW');await b.p.evaluate(()=>window.__arena.pause());await new Promise(r=>setTimeout(r,2000));
+const[A,B]=await Promise.all([st(a),st(b)]);console.log(JSON.stringify({A,B}));ok('bir xil xarita va match ID',A.map==='forest'&&B.map==='forest'&&A.mid===B.mid);ok('taymer sinxron',Math.abs(A.t-B.t)<1&&A.t>0);ok('online pauza yo‘q',!A.paused&&!B.paused);ok('o‘yinchi yurdi',Math.hypot(A.me[0]+33,A.me[2]+31)>1);ok('harakat ko‘rindi',Math.hypot(B.other[0]-A.me[0],B.other[2]-A.me[2])<1.5);ok('sahifa xatosi yo‘q',!errs.length);if(errs.length)console.log(errs)}
+catch(e){bad++;console.log('FAIL',e.message.slice(0,300),errs)}finally{s.kill();process.exit(bad?1:0)}})();

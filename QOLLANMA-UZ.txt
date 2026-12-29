@@ -1,0 +1,33 @@
+BATTLE ARENA ELITE — LOYIHA PAPKASI
+
+1) VS Code'da shu papkani oching:
+   File -> Open Folder -> Battle-Arena-Elite-Folder
+
+2) O'yinni darhol ko'rish:
+   - OCHISH.bat faylini ikki marta bosing; yoki
+   - dist/index.html faylini Chrome/Edge'da oching.
+   - Battle-Arena-Elite-ONE-FILE.html ham tayyor, bitta faylli nusxa.
+
+3) Kodni tahrirlash:
+   - Asosiy HTML: index.html
+   - JavaScript kodlar: src/ papkasi ichida
+   - Dizayn/CSS: src/ui/styles.css
+   - O'yin yadrosi: src/core/
+   - Xaritalar: src/maps/
+   - AI botlar: src/ai/
+   - Mobil boshqaruv: src/mobile/
+   - Ovoz: src/audio/
+   - Effektlar: src/effects/
+
+4) O'zgartirishlarni bitta tayyor HTML faylga yig'ish:
+   - Kompyuterda Node.js 20 yoki undan yangisi bo'lsin.
+   - Git Bash yoki VS Code terminalida shu papkaga kirib:
+       npm install
+       npm run build
+   - Tayyor fayl: dist/index.html
+
+5) Eslatma:
+   - dist/index.html va Battle-Arena-Elite-ONE-FILE.html — bitta faylli tayyor o'yin.
+   - Manba kodlar src/ ichida alohida-alohida joylashgan.
+   - Bu loyiha hozir AI botlar bilan offline o'ynaydi; haqiqiy internet multiplayer serveri yo'q.
+   - npm test ishlashi uchun Playwright alohida o'rnatilishi kerak.

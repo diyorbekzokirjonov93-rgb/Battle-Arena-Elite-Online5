@@ -1,0 +1,8 @@
+{
+  "name": "battle-arena-elite",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "start": "node server.mjs", "dev": "node dev-server.mjs", "build": "node build.mjs", "preview": "node dev-server.mjs dist", "test:online": "node tests/online.mjs && node tests/browser.cjs", "test": "node tests/profile.mjs && node tests/smoke.cjs" },
+  "dependencies": { "ws": "^8.18.0" },
+  "devDependencies": { "esbuild": "*", "playwright": "*" }
+}
